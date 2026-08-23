@@ -8,6 +8,10 @@ from pymilvus import Collection
 from app.core.milvus_client import milvus_manager
 from app.services.vector_embedding_service import vector_embedding_service
 
+# 之前已将文档向量化存储到了 Milvus，召回时也从这个数据库去查询。
+# 流程分两步：
+# 1.将查询文本向量化
+# 2.相似度查询
 
 class SearchResult:
     """搜索结果类"""
@@ -21,7 +25,7 @@ class SearchResult:
     ):
         self.id = id
         self.content = content
-        self.score = score
+        self.score = score   # L2 欧氏距离, 越小越相似
         self.metadata = metadata
 
     def to_dict(self) -> Dict[str, Any]:
@@ -67,17 +71,17 @@ class VectorSearchService:
 
             # 3. 构建搜索参数
             search_params = {
-                "metric_type": "L2",  # 欧氏距离
-                "params": {"nprobe": 10},
+                "metric_type": "L2",  # 欧氏距离，与入库时的索引类型保持一致
+                "params": {"nprobe": 10}, # 搜索时探测的cluster 数量，越大越精确但越慢
             }
 
             # 4. 执行搜索
             results = collection.search(
-                data=[query_vector],
-                anns_field="vector",
+                data=[query_vector],  # 查询向量(批量,这里只有一条)
+                anns_field="vector",  # 向量字段名,与入库时一致
                 param=search_params,
-                limit=top_k,
-                output_fields=["id", "content", "metadata"],
+                limit=top_k,          # 返回最相似的前 K 条
+                output_fields=["id", "content", "metadata"], # 需要返回的字段
             )
 
             # 5. 解析搜索结果

@@ -29,6 +29,7 @@ class DocumentSplitterService:
         )
 
         # 递归字符分割器 (用于二次分割，使用更大的chunk_size)
+        # 超过chunk_size * 2 的章节会被拆分
         self.text_splitter = RecursiveCharacterTextSplitter(
             chunk_size=self.chunk_size * 2,  # 加倍chunk_size，减少分片数
             chunk_overlap=self.chunk_overlap,
@@ -64,7 +65,8 @@ class DocumentSplitterService:
             # 第二阶段: 按大小进一步分割
             docs_after_split = self.text_splitter.split_documents(md_docs)
 
-            # 第三阶段: 合并太小的分片 (< 300字符)
+            # 第三阶段: 合并太小的分片 (< 300字符). 避免过度碎片化，
+            # 同时通过chunk_overlap 保持分片间的上下文语义连贯
             final_docs = self._merge_small_chunks(docs_after_split, min_size=300)
 
             # 添加文件路径元数据
@@ -151,6 +153,8 @@ class DocumentSplitterService:
         current_doc = None
 
         for doc in documents:
+            """ 遍历所有分片，若当前分片小于min_size 
+                且合并后不超限，则将其追加到上一个分片中 """
             doc_size = len(doc.page_content)
 
             if current_doc is None:

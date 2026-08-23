@@ -70,7 +70,9 @@ async def upload_file(file: UploadFile = File(...)):
         # 5. 自动创建向量索引
         try:
             logger.info(f"开始为上传文件创建向量索引: {file_path}")
+
             vector_index_service.index_single_file(str(file_path))
+
             logger.info(f"向量索引创建成功: {file_path}")
         except Exception as e:
             logger.error(f"向量索引创建失败: {file_path}, 错误: {e}")
@@ -98,7 +100,7 @@ async def upload_file(file: UploadFile = File(...)):
 
 
 @router.post("/index_directory")
-async def index_directory(directory_path: str = None):
+async def index_directory(directory_path: str | None = None):
     """
     索引指定目录下的所有文件
 
