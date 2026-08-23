@@ -9,6 +9,12 @@ from loguru import logger
 from app.services.document_splitter_service import document_splitter_service
 from app.services.vector_store_manager import vector_store_manager
 
+'''
+将文件向量化后存储到数据库中，具体步骤如下：
+读取文件
+切分文件
+索引（Embedding 和存储）
+'''
 
 class IndexingResult:
     """索引结果类"""

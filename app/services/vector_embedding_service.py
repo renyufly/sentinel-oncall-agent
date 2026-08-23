@@ -28,7 +28,7 @@ class DashScopeEmbeddings(Embeddings):
         
         Args:
             api_key: DashScope API Key
-            model: 嵌入模型名称
+            model: 嵌入模型名称 (调用text-embedding-v4 模型，生成1024 维向量)
             dimensions: 向量维度
         """
         if not api_key or api_key == "your-api-key-here":
