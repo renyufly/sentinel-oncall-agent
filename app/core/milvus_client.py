@@ -195,9 +195,9 @@ class MilvusClientManager:
             raise RuntimeError("Collection 未初始化")
 
         index_params = {
-            "metric_type": "L2",  # 欧氏距离
-            "index_type": "IVF_FLAT",
-            "params": {"nlist": 128},
+            "metric_type": "L2",  # 欧氏距离  衡量向量距离
+            "index_type": "IVF_FLAT",  # 用IVF_FLAT索引算法加速搜索 (先把向量聚类，搜索时只检查部分簇)
+            "params": {"nlist": 128},  # 建索引时分成 128 个簇
         }
 
         _ = self._collection.create_index(
