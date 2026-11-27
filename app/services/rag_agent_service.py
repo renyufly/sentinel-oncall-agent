@@ -99,17 +99,16 @@ class RagAgentService:
             streaming=streaming,
         )
 
-        # 定义基础工具（与 AIOps Planner/Executor 使用同一套默认本地工具）
+        # 定义本地基础工具（与 AIOps Planner/Executor 使用同一套默认本地工具）
         self.tools = list(DEFAULT_LOCAL_AGENT_TOOLS)
 
         # MCP 客户端（延迟初始化，使用全局管理）
         self.mcp_tools: list = []
 
-        # 创建内存检查点（用于会话管理）
+        # 会话持久化（基于内存的 checkpointer）
         self.checkpointer = MemorySaver()
 
-        # Agent 初始化（会在异步方法中完成）
-        self.agent = None
+        self.agent = None  # 延迟初始化（等待 MCP 工具加载完成）
         self._agent_initialized = False
 
         logger.info(f"RAG Agent 服务初始化完成 (ChatQwen), model={self.model_name}, streaming={streaming}")
@@ -127,6 +126,7 @@ class RagAgentService:
             if hint:
                 logger.warning(f"MCP 配置 [{name}]: {hint}")
 
+        # 加载 MCP 工具（CLS 日志服务 + 监控告警）
         mcp_client = await get_mcp_client_with_retry()
         mcp_tools, mcp_err = await load_mcp_tools_safe(mcp_client)
         if mcp_err:
@@ -138,6 +138,7 @@ class RagAgentService:
             self.mcp_tools = mcp_tools
             logger.info(f"成功加载 {len(mcp_tools)} 个 MCP 工具")
 
+        # 合并所有工具
         all_tools = self.tools + self.mcp_tools
 
         self.agent = create_agent(
@@ -219,6 +220,7 @@ class RagAgentService:
                 }
             }
 
+            # 等待 Agent 完成全部推理和工具调用后一次性返回结果
             result = await self.agent.ainvoke(
                 input=agent_input,
                 config=config_dict,
@@ -227,6 +229,7 @@ class RagAgentService:
             # 提取最终答案
             messages_result = result.get("messages", [])
             if messages_result:
+                # 取最后一条消息作为最终答案
                 last_message = messages_result[-1]
                 answer = last_message.content if hasattr(last_message, 'content') else str(last_message)
 
@@ -286,6 +289,7 @@ class RagAgentService:
                 }
             }
 
+            # 使用 stream_mode="messages" 逐 token 输出
             async for token, metadata in self.agent.astream(
                 input=agent_input,
                 config=config_dict,
