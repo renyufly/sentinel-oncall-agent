@@ -110,7 +110,7 @@ async def chat_stream(request: ChatRequest):
                         }, ensure_ascii=False)
                     }
                 elif chunk_type == "tool_call":
-                    # 发送工具调用事件（可选，前端可以显示工具调用状态）
+                    # 工具调用状态（前端可展示"正在检索知识库..."等提示）
                     yield {
                         "event": "message",
                         "data": json.dumps({
@@ -129,6 +129,7 @@ async def chat_stream(request: ChatRequest):
                     }
                 elif chunk_type == "content":
                     # 发送内容块 - 关键：data 必须是 JSON 字符串
+                    # 逐 token 文本内容
                     yield {
                         "event": "message",
                         "data": json.dumps({

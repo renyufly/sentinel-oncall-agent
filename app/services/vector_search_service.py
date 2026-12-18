@@ -71,13 +71,13 @@ class VectorSearchService:
 
             # 3. 构建搜索参数
             search_params = {
-                "metric_type": "L2",  # 欧氏距离，与入库时的索引类型保持一致
+                "metric_type": "L2",  # 欧氏距离，与创建索引时的距离度量保持一致
                 "params": {"nprobe": 10}, # 搜索时探测的cluster 数量，越大越精确但越慢
             }
 
             # 4. 执行搜索
             results = collection.search(
-                data=[query_vector],  # 查询向量(批量,这里只有一条)
+                data=[query_vector],  # 查询向量(批量,这里传入的只有一条)
                 anns_field="vector",  # 向量字段名,与入库时一致
                 param=search_params,
                 limit=top_k,          # 返回最相似的前 K 条
@@ -85,9 +85,15 @@ class VectorSearchService:
             )
 
             # 5. 解析搜索结果
+            '''
+            一次搜索可能包含多个查询，每个查询又返回多条命中结果
+            调用一次 collection.search()可以同时传入多个查询向量。例如，同时查两个问题。
+            '''
             search_results = []
             for hits in results:
+                # 取出一个查询的结果列表
                 for hit in hits:
+                    # 取出其中的一条命中结果
                     result = SearchResult(
                         id=hit.entity.get("id"),
                         content=hit.entity.get("content"),

@@ -10,7 +10,7 @@ from app.config import config
 from app.core.milvus_client import milvus_manager
 from app.services.vector_embedding_service import vector_embedding_service
 
-
+# Collection 就相当于传统关系型数据库里的“表（Table）
 # 统一使用 biz collection
 COLLECTION_NAME = "biz"
 
@@ -35,16 +35,16 @@ class VectorStoreManager:
             connection_args = {
                 "host": config.milvus_host,
                 "port": config.milvus_port,
-            }
+            }  # 告诉客户端， Milvus服务器的 IP 地址和端口
 
             # 创建 LangChain Milvus VectorStore
             # 使用 biz collection，字段映射：text_field -> content, vector_field -> vector
             self.vector_store = Milvus(
-                embedding_function=vector_embedding_service,
-                collection_name=self.collection_name,
+                embedding_function=vector_embedding_service,  # 把 “全局单例” 传进来
+                collection_name=self.collection_name,   # 指定操作名为 "biz" 的集合
                 connection_args=connection_args,
-                auto_id=False,  # 使用自定义 id
-                drop_old=False,
+                auto_id=False,  # 使用自定义 id # 关闭自动生成主键,每次插入数据时，代码必须手动提供一个唯一的 id
+                drop_old=False,  # 每次重启 不要删除旧表
                 text_field="content",  # 文本内容存储到 content 字段
                 vector_field="vector",  # 向量存储到 vector 字段
                 primary_field="id",  # 主键字段
